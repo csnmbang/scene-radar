@@ -150,8 +150,9 @@ real booking gets credited to the wrong artist. Matches are stored in
   chart. Retrying can't help, so the cloud run reads `data/beatport_feed.json`
   instead, and `scripts/refresh_beatport_feed.sh` keeps that file fresh from a
   home connection (own clone, commits only that file). Only a *block* triggers
-  the fallback — a changed page layout still fails loudly — the feed is refused
-  past 7 days, and the dashboard header says "Beatport charts as of <date>"
+  the fallback — a changed page layout still fails loudly — old charts degrade the
+  run rather than stopping it (a warning past 7 days, refused only past 30), and
+  the dashboard header says "Beatport charts as of <date> (N days old)"
   whenever the charts are older than the rest of the data. Beatport's official
   API would remove the need for any of this; it needs access granted by them.
 - **RA via GraphQL is the primary tested path** (`ra.co/graphql`, Miami area

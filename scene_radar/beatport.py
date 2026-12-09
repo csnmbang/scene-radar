@@ -214,6 +214,13 @@ def collect_with_provenance(
             f"  using committed Beatport feed: charts as of {feed.chart_date} "
             f"({'today' if age == 0 else f'{age} day(s) old'}, {len(feed.entries)} rows)"
         )
+        if age > beatport_feed.STALE_WARN_DAYS:
+            # ::warning:: shows up as an annotation on the GitHub run
+            print(
+                f"::warning::Beatport charts are {age} days old — the home-connection "
+                f"refresh job (scripts/refresh_beatport_feed.sh) is not running. "
+                f"Demand scores are frozen at {feed.chart_date}."
+            )
         return feed.entries, feed.chart_date, "feed"
 
 

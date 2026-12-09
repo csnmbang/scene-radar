@@ -33,17 +33,49 @@ def test_refuses_to_write_an_incomplete_feed(tmp_path):
     assert not (tmp_path / "f.json").exists()
 
 
-def test_stale_feed_is_refused_loudly(tmp_path):
+def _stub_collect(monkeypatch, outcome):
+    def fake(snapshot_date=None, force=False):
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(beatport, "collect", fake)
+
+
+def test_feed_older_than_the_limit_is_refused(tmp_path):
     path = tmp_path / "feed.json"
-    beatport_feed.write_feed(_entries(), TODAY - timedelta(days=8), path)
-    with pytest.raises(BeatportParseError, match="8 days old"):
+    beatport_feed.write_feed(_entries(), TODAY - timedelta(days=beatport_feed.MAX_FEED_AGE_DAYS + 1), path)
+    with pytest.raises(BeatportParseError, match="31 days old"):
         beatport_feed.load_feed(TODAY, path)
 
 
-def test_feed_at_the_age_limit_is_still_usable(tmp_path):
+def test_feed_at_the_limit_is_still_usable(tmp_path):
     path = tmp_path / "feed.json"
     beatport_feed.write_feed(_entries(), TODAY - timedelta(days=beatport_feed.MAX_FEED_AGE_DAYS), path)
     assert beatport_feed.load_feed(TODAY, path).entries
+
+
+def test_a_week_old_feed_degrades_the_run_instead_of_failing_it(tmp_path, monkeypatch, capsys):
+    """Regression: the feed used to be refused past 7 days. With the laptop job
+    not running, that failed every daily run from Dec 1 to Dec 9 2026 and cost a
+    day of event/other-city snapshots each time — none of which need charts."""
+    path = tmp_path / "feed.json"
+    chart_date = TODAY - timedelta(days=15)
+    beatport_feed.write_feed(_entries(), chart_date, path)
+    _stub_collect(monkeypatch, BeatportBlocked("challenge"))
+
+    entries, got_date, mode = beatport.collect_with_provenance(TODAY, feed_path=path)
+
+    assert (got_date, mode) == (chart_date, "feed")  # still honest about the date
+    assert "::warning::" in capsys.readouterr().out   # and loud about it
+
+
+def test_a_fresh_feed_does_not_warn(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "feed.json"
+    beatport_feed.write_feed(_entries(), TODAY - timedelta(days=2), path)
+    _stub_collect(monkeypatch, BeatportBlocked("challenge"))
+    beatport.collect_with_provenance(TODAY, feed_path=path)
+    assert "::warning::" not in capsys.readouterr().out
 
 
 def test_missing_and_corrupt_feeds_fail_loudly(tmp_path):
@@ -63,15 +95,6 @@ def test_feed_from_before_a_new_chart_was_added_is_refused(tmp_path):
     path.write_text(text)
     with pytest.raises(BeatportParseError, match="missing charts"):
         beatport_feed.load_feed(TODAY, path)
-
-
-def _stub_collect(monkeypatch, outcome):
-    def fake(snapshot_date=None, force=False):
-        if isinstance(outcome, Exception):
-            raise outcome
-        return outcome
-
-    monkeypatch.setattr(beatport, "collect", fake)
 
 
 def test_live_fetch_is_used_when_it_works(tmp_path, monkeypatch):
