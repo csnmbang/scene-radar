@@ -29,6 +29,13 @@ cd "$DEST"
 git fetch --quiet origin master
 git reset --quiet --hard origin/master
 
+# Scheduled several times a day and at login (a laptop is often asleep at any
+# one time), so most runs should find the work already done.
+if grep -q "\"chart_date\":\"$(date +%F)\"" data/beatport_feed.json 2>/dev/null; then
+  echo "Feed already fresh for $(date +%F) — nothing to do."
+  exit 0
+fi
+
 uv run python refresh_beatport_feed.py
 
 if git diff --quiet -- data/beatport_feed.json; then

@@ -237,7 +237,7 @@ const nav = document.getElementById("nav");
 const main = document.getElementById("main");
 document.getElementById("snapshot").textContent =
   `snapshot ${DATA.snapshot} · built ${DATA.generated}` +
-  (DATA.chartAsOf ? ` · Beatport charts as of ${DATA.chartAsOf} (${Math.round((new Date(DATA.snapshot) - new Date(DATA.chartAsOf)) / 864e5)} days old)` : "");
+  (DATA.chartAsOf ? ` · Beatport charts as of ${DATA.chartAsOf} (${(n => `${n} day${n === 1 ? "" : "s"} old`)(Math.round((new Date(DATA.snapshot) - new Date(DATA.chartAsOf)) / 864e5))})` : "");
 document.getElementById("footer").innerHTML =
   `Demand: Beatport Top 100 (7 genres) · Supply: Resident Advisor Miami + Dice + manual adds · next 90 days<br>
    Club Space, Sable and M2 ticket on Dice and never post upcoming events on RA, so their genre mix is inferred from lineups rather than tags.`;

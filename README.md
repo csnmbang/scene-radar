@@ -149,7 +149,9 @@ real booking gets credited to the wrong artist. Matches are stored in
   the browser fingerprint; the same request from a home connection returns the
   chart. Retrying can't help, so the cloud run reads `data/beatport_feed.json`
   instead, and `scripts/refresh_beatport_feed.sh` keeps that file fresh from a
-  home connection (own clone, commits only that file). Only a *block* triggers
+  home connection (own clone, commits only that file). Install it once with
+  `scripts/install_feed_job.sh` (06:30 / 12:30 / 18:30 and at login; skips
+  itself when the feed is already fresh; `... uninstall` removes it). Only a *block* triggers
   the fallback — a changed page layout still fails loudly — old charts degrade the
   run rather than stopping it (a warning past 7 days, refused only past 30), and
   the dashboard header says "Beatport charts as of <date> (N days old)"
